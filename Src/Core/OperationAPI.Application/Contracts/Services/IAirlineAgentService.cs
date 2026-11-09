@@ -12,6 +12,7 @@ namespace OperationAPI.Application.Contracts.Services
 
 
         public Task<List<ListDomain>> getList();
+        public Task<List<AirLineAgentViewDomain>> getAllAirlineAgent();
 
     }
 }

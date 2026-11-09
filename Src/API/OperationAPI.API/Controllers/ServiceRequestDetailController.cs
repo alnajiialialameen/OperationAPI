@@ -1,12 +1,12 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using OperationAPI.Application.Features.ServiceDetailList.CreateServiceDetailList;
+using OperationAPI.Application.Features.ServiceDetailList.UpdateServiceDetailList;
 using OperationAPI.Application.Features.ServiceRequestDetail.Command.AcceptOfficer;
 using OperationAPI.Application.Features.ServiceRequestDetail.Command.ConfirmAgent;
 using OperationAPI.Application.Features.ServiceRequestDetail.Command.CreatelService;
 using OperationAPI.Application.Features.ServiceRequestDetail.Command.UpdateService;
 using OperationAPI.Application.Features.ServiceRequestDetail.Quieres.GetRequestDetailByTowerId;
-using OperationAPI.Application.Features.TowerData.Command.UpdateTakeOffFlight;
-using OperationAPI.Application.Features.TowerData.Quieres.GetFlightByStatus;
 using OperationAPI.Domain;
 namespace OperationAPI.API.Controllers
 {
@@ -63,6 +63,21 @@ namespace OperationAPI.API.Controllers
             return Ok(data);
         }
 
+
+        [HttpPost("CreateServiceList/{towerDataId}")] // أو بدون /{towerDataId} إذا أردته كـ Query String
+        public async Task<IActionResult> Post(int towerDataId, [FromBody] List<ServiceRequestDetailmodelDomain> model)
+        {
+            var data = await mediator.Send(new CreateServiceDetailListCommand(towerDataId, model));
+            return Ok(data);
+        }
+
+
+        [HttpPut("UpdateServiceList/{towerDataId}")] 
+        public async Task<IActionResult> Put(int towerDataId, [FromBody] List<ServiceRequestDetailmodelDomain> model)
+        {
+            var data = await mediator.Send(new UpdateServiceDetailListCommand(towerDataId, model));
+            return Ok(data);
+        }
 
     }
 }

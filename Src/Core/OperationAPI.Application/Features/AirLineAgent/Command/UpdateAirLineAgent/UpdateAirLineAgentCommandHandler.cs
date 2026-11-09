@@ -52,7 +52,7 @@ namespace OperationAPI.Application.Features.AirLineAgent.Command.UpdateAirLineAg
                     Email = command.model.Email,
                     //Password = "Asd@12345",
                     PhoneNumber = command.model.Phone1,
-                    UserName = command.model.NameAn,
+                    UserName = command.model.Phone1,
                     UserRoles = new List<string> { "Agent" }
                    
                    

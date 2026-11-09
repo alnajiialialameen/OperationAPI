@@ -11,6 +11,7 @@ using OperationAPI.Application.Features.TowerData.Command.UpdateTakeOffFlight;
 using OperationAPI.Application.Features.TowerData.Quieres.GetFilghtLocalNotComplate;
 using OperationAPI.Application.Features.TowerData.Quieres.GetFlightByStatus;
 using OperationAPI.Application.Features.TowerData.Quieres.GetOfficerDataById;
+using OperationAPI.Application.Features.TowerData.Quieres.GetOfficerDataDetailById;
 using OperationAPI.Application.Features.TowerData.Quieres.GetTodayFlight;
 using OperationAPI.Application.Features.TowerData.Quieres.GetTowerDataById;
 using OperationAPI.Domain;
@@ -137,7 +138,13 @@ namespace OperationAPI.API.Controllers
             return Ok(data);
         }
 
+        [HttpGet("GetOfficerDataDetailById/{TowerDataId}")]
+        public async Task<IActionResult> GetOfficerDataDetailById(int TowerDataId)
+        {
+            var data = await mediator.Send(new GetOfficerDataDetailByIdRequest(TowerDataId));
 
+            return Ok(data);
+        }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)

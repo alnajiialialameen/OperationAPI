@@ -14,5 +14,10 @@ namespace OperationAPI.Application.Contracts.Services
         Task<ServiceRequestDetailDomain> ConfirmAgent(confirmServiceDetailDomain model);
         Task<ServiceRequestDetailDomain> AcceptOfficer(confirmServiceDetailDomain model);
 
+
+        Task<ServiceRequestDetailDomain> CreatelServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model);
+        Task<ServiceRequestDetailDomain> UpdateServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model);
+
+
     }
 }

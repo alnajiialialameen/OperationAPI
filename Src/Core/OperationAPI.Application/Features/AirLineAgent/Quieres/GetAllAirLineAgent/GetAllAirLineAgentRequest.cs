@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace OperationAPI.Application.Features.AirLineAgent.Quieres.GetAllAirLineAgent
 {
 
-    public record GetAllAirLineAgentRequest : IRequest<List<AirLineAgentDomain>>
+    public record GetAllAirLineAgentRequest : IRequest<List<AirLineAgentViewDomain>>
     {
     }
 }

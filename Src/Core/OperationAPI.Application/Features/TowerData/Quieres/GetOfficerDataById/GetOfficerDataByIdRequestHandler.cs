@@ -35,10 +35,4 @@ namespace OperationAPI.Application.Features.TowerData.Quieres.GetOfficerDataById
 
 
 
-
-
-
-
-
-
 }

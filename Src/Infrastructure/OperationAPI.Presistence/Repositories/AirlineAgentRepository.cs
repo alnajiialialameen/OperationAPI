@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 using OperationAPI.Application.Contracts.Services;
 using OperationAPI.Domain;
@@ -15,9 +16,7 @@ namespace OperationAPI.Presistence.Repositories
        
         public async Task<AirLineAgentDomain> getByUserId(string userId)
         {
-            var data = await this.Context.AirLineAgents
-                                                            .Include(q => q.AirLine)
-                                                            .FirstOrDefaultAsync(q => q.UserId == userId);
+            var data = await this.Context.AirLineAgents.Include(q => q.AirLine).FirstOrDefaultAsync(q => q.UserId == userId);
 
             if (data != null)
             {
@@ -54,5 +53,22 @@ namespace OperationAPI.Presistence.Repositories
                 .ToListAsync();
         }
 
+        //public async Task<List<AirLineAgentViewDomain>> getAllAirlineAgent()
+        //{
+        //    var data = await Context.AirLineAgents
+        //        .Include(x => x.AirLine) // <--- ضروري جداً لجلب بيانات شركة الطيران
+        //        .AsNoTracking()          // (اختياري) لتحسين الأداء في استعلامات القراءة
+        //        .ToListAsync();
+
+        //    var result = Mapper.Map<List<AirLineAgentViewDomain>>(data);
+        //    return result;
+        //}
+
+        public async Task<List<AirLineAgentViewDomain>> getAllAirlineAgent()
+        {
+            return await Context.AirLineAgents
+                .ProjectTo<AirLineAgentViewDomain>(Mapper.ConfigurationProvider)
+                .ToListAsync();
+        }
     }
 }

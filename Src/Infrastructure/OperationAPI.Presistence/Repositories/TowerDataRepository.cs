@@ -163,6 +163,51 @@ namespace OperationAPI.Presistence.Repositories
             return result;
         }
 
+
+        public async Task<OfficerDataDetailDomain> GetOfficerDataDetailById(int? TowerDataId)
+        {
+            if (TowerDataId == null)
+                return null;
+
+            // جلب بيانات البرج مع الجداول المرتبطة وتفاصيل الطلبات
+            var towerData = await Context.TowerData
+                .Include(x => x.AirLine)
+                .Include(x => x.AircraftReg)
+                .Include(x => x.AirportIdFromNavigation)
+                .Include(x => x.AirportIdToNavigation)
+                // إضافة Include و ThenInclude لجلب تفاصيل الطلبات ونوع الخدمة
+                .Include(x => x.ServiceRequests)
+                    .ThenInclude(sr => sr.ServiceRequestDetails)
+                        .ThenInclude(srd => srd.ServiceType) // اختياري: إذا أردت عرض اسم نوع الخدمة
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == TowerDataId);
+
+            if (towerData == null)
+                return null;
+
+            // جلب بيانات الضابط مع الجداول المرتبطة
+            var officerData = await Context.OfficerData
+                .Include(x => x.HandlingAgent)
+                .Include(x => x.FuelCompany)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.TowerDataId == TowerDataId);
+
+            var result = officerData != null
+                ? Mapper.Map<OfficerDataDetailDomain>(officerData)
+                : new OfficerDataDetailDomain();
+
+            result.TowerDataId = towerData.Id;
+            result.TowerData = Mapper.Map<TowerDataDetailDomain>(towerData);
+
+            return result;
+        }
+
+
+
+
+
+
+
         public async Task<bool> setStatus(int? TowerDataId,int? status)
         {
             var towerData = await Context.TowerData.FindAsync(TowerDataId);
@@ -331,5 +376,7 @@ namespace OperationAPI.Presistence.Repositories
             return await Context.ServiceRequestDetails
                 .AnyAsync(x => x.ServiceRequest.TowerDataId == towerDataId && x.AcceptedBy != null);
         }
+
+       
     }
 }

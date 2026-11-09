@@ -25,6 +25,9 @@ namespace OperationAPI.Application.Contracts.Services
         Task<List<TowerDataViewDomain>> GetFlightByStatus(int? airlineId, List<int> statuses);
 
         Task<OfficerDataDomain> GetOfficerDataById(int? TowerDataId);
+        Task<OfficerDataDetailDomain> GetOfficerDataDetailById(int? TowerDataId);
+        
+
 
         Task<bool> setStatus(int? TowerDataId, int? status);
 

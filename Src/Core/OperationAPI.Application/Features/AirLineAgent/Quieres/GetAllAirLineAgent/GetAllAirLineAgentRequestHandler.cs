@@ -12,7 +12,7 @@ namespace OperationAPI.Application.Features.AirLineAgent.Quieres.GetAllAirLineAg
 {
    
 
-    public class GetAllAirLineAgentRequestHandler : IRequestHandler<GetAllAirLineAgentRequest, List<AirLineAgentDomain>>
+    public class GetAllAirLineAgentRequestHandler : IRequestHandler<GetAllAirLineAgentRequest, List<AirLineAgentViewDomain>>
     {
         private readonly IAirlineAgentService service;
         public GetAllAirLineAgentRequestHandler(IAirlineAgentService service)
@@ -20,13 +20,13 @@ namespace OperationAPI.Application.Features.AirLineAgent.Quieres.GetAllAirLineAg
             this.service = service;
         }
 
-        public async Task<List<AirLineAgentDomain>> Handle(GetAllAirLineAgentRequest request, CancellationToken cancellationToken)
+        public async Task<List<AirLineAgentViewDomain>> Handle(GetAllAirLineAgentRequest request, CancellationToken cancellationToken)
         {
-            var data = await service.GetAsync();
+            var data = await service.getAllAirlineAgent();
             if (data == null)
             {
                 // throw new Exception
-                data = new List<AirLineAgentDomain>();   //لو مافي يجب لي بيانات فاضية
+                data = new List<AirLineAgentViewDomain>();   //لو مافي يجب لي بيانات فاضية
             }
 
             return data;

@@ -79,7 +79,7 @@ namespace OperationAPI.Identity.Services
                     Email = user.Email!,
                     UserName = user.UserName!,
                     ExpiryDate = jwtSecurityToken.ValidTo,
-                    RequiresPasswordChange = user.RequiresPasswordChange,
+                    RequiresPasswordChange = user.RequiresPasswordChange ?? false,
                 };
 
                 // get Airline agent info depending on returned userId

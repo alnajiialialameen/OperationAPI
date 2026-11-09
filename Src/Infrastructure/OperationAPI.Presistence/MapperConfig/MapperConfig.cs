@@ -67,10 +67,15 @@ namespace OperationAPI.Presistence.MapperConfig
                .ForMember(dest => dest.AirLine, opt => opt.Ignore());
 
             // get
-            CreateMap<AirLineAgent, AirLineAgentDomain>()
-              .ForMember(dest => dest.AirLineCode, opt => opt.MapFrom(src => src.AirLine!.Code))
-              .ForMember(dest => dest.AirLineNameEn, opt => opt.MapFrom(src => src.AirLine!.Name))
-              .ForMember(dest => dest.AirLineNameAr, opt => opt.MapFrom(src => src.AirLine!.ArName));
+            CreateMap<AirLineAgent, AirLineAgentDomain>();
+            //.ForMember(dest => dest.AirLineCode, opt => opt.MapFrom(src => src.AirLine!.Code))
+            //.ForMember(dest => dest.AirLineNameEn, opt => opt.MapFrom(src => src.AirLine!.Name))
+            //.ForMember(dest => dest.AirLineNameAr, opt => opt.MapFrom(src => src.AirLine!.ArName));
+
+            CreateMap<AirLineAgent, AirLineAgentViewDomain>()
+            .ForMember(dest => dest.AirLineCode, opt => opt.MapFrom(src => src.AirLine!.Code))
+            .ForMember(dest => dest.AirLineNameEn, opt => opt.MapFrom(src => src.AirLine!.Name))
+            .ForMember(dest => dest.AirLineNameAr, opt => opt.MapFrom(src => src.AirLine!.ArName));
 
             //CreateMap<TowerDatum, TowerDataDomain>().ReverseMap();
             //--------------------------------------------------------------------------
@@ -198,6 +203,43 @@ namespace OperationAPI.Presistence.MapperConfig
             CreateMap<ServiceRequestDetail, ServiceRequestDetailDomain>()
                 .ForMember(dest => dest.TowerDataId, opt => opt.MapFrom(src => src.ServiceRequest.TowerDataId))
                 .ForMember(dest => dest.AirlineId, opt => opt.MapFrom(src => src.ServiceRequest.AirlineId));
+
+
+            ///insert For list
+
+            CreateMap<ServiceRequestDetailmodelDomain, ServiceRequestDetail>().ReverseMap();
+
+
+            #region Start Detail Region
+
+            // 1. تحويل بيانات الضابط
+            CreateMap<OfficerDatum, OfficerDataDetailDomain>()
+                .ForMember(dest => dest.HandlingAgentName,
+                           opt => opt.MapFrom(src => src.HandlingAgent != null ? src.HandlingAgent.NameEn : null))
+                .ForMember(dest => dest.FuelCompanyName,
+                           opt => opt.MapFrom(src => src.FuelCompany != null ? src.FuelCompany.NameEn : null))
+                .ForMember(dest => dest.TowerData, opt => opt.Ignore());
+
+            // 2. تحويل بيانات البرج مع تفاصيل الطلبات
+            CreateMap<TowerDatum, TowerDataDetailDomain>()
+                .ForMember(dest => dest.AirLineName,
+                           opt => opt.MapFrom(src => src.AirLine != null ? src.AirLine.Name : null))
+                .ForMember(dest => dest.AircraftRegName,
+                           opt => opt.MapFrom(src => src.AircraftReg != null ? src.AircraftReg.Registration : null))
+                .ForMember(dest => dest.AirportIdFromName,
+                           opt => opt.MapFrom(src => src.AirportIdFromNavigation != null ? src.AirportIdFromNavigation.NameEn : null))
+                .ForMember(dest => dest.AirportIdToName,
+                           opt => opt.MapFrom(src => src.AirportIdToNavigation != null ? src.AirportIdToNavigation.NameEn : null))
+                .ForMember(dest => dest.RequestStatus, opt => opt.MapFrom(src =>
+                           src.ServiceRequests.SelectMany(sr => sr.ServiceRequestDetails).Max(d => (int?)d.RequestStatus) ?? 0))
+                .ForMember(dest => dest.IsAnyRequestNotAccepted, opt => opt.MapFrom(src =>
+                           src.ServiceRequests.SelectMany(sr => sr.ServiceRequestDetails).Any(d => d.RequestStatus == 1)))
+                .ForMember(dest => dest.IsAnyRequestNotConfirm, opt => opt.MapFrom(src =>
+                           src.ServiceRequests.SelectMany(sr => sr.ServiceRequestDetails).Any(d => d.RequestStatus == 2)))
+                .ForMember(dest => dest.ServiceRequestDetails,
+                           opt => opt.MapFrom(src => src.ServiceRequests.SelectMany(sr => sr.ServiceRequestDetails)));
+
+            #endregion
 
         }
 

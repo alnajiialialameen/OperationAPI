@@ -43,7 +43,7 @@ namespace OperationAPI.Application.Features.AirLineAgent.Command.CreateAirLineAg
                     Email = command.model.Email,
                     Password = "Asd@12345",
                     PhoneNumber = command.model.Phone1,
-                    UserName = command.model.NameAn,
+                    UserName = command.model.Phone1,
                     Roles = new List<string> { "Agent" }
                 };
                

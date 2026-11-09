@@ -274,7 +274,7 @@ namespace OperationAPI.Presistence.Repositories
                 throw new KeyNotFoundException($"ServiceRequestDetail with Id {model.Id} was not found.");
 
             // تحديث حقول القبول فقط
-            detailEntity.AcceptedAt = model.At ?? DateTime.UtcNow;
+            detailEntity.AcceptedAt =  DateTime.Now;
             detailEntity.AcceptedBy = model.By;
             detailEntity.RequestStatus = 2; // 2 = تم القبول من الضابط
 
@@ -296,7 +296,7 @@ namespace OperationAPI.Presistence.Repositories
                 throw new KeyNotFoundException($"ServiceRequestDetail with Id {model.Id} was not found.");
 
             // تحديث حقول تأكيد الوكيل فقط
-            detailEntity.ConfirmAgentAt = model.At ?? DateTime.UtcNow;
+            detailEntity.ConfirmAgentAt = DateTime.Now;
             detailEntity.ConfirmAgentBy = model.By;
             detailEntity.RequestStatus = 3; // 3 = تم التأكيد من الوكيل
 
@@ -306,6 +306,216 @@ namespace OperationAPI.Presistence.Repositories
             // تحويل الكيان المحدث إلى Domain وإرجاعه
             return Mapper.Map<ServiceRequestDetailDomain>(detailEntity);
         }
+
+        public async Task<ServiceRequestDetailDomain> CreatelServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model)
+        {
+            if (model == null || !model.Any())
+                throw new ArgumentNullException(nameof(model), "قائمة التفاصيل لا يمكن أن تكون فارغة.");
+
+            // جلب بيانات البرج للحصول على AirlineId
+            var towerData = await Context.TowerData.FirstOrDefaultAsync(td => td.Id == TowerDataId);
+            if (towerData == null)
+                throw new Exception($"لا توجد بيانات برج مرتبطة بالمعرف {TowerDataId}");
+
+            using var transaction = await Context.Database.BeginTransactionAsync();
+            try
+            {
+                // 1. تعبئة جدول الأب يدوياً بدون AutoMapper
+                var masterEntity = new ServiceRequest
+                {
+                    TowerDataId = TowerDataId,
+                    AirlineId = towerData.AirLineId
+                };
+
+                await Context.ServiceRequests.AddAsync(masterEntity);
+                await Context.SaveChangesAsync(); // هنا يتم توليد الـ Id الخاص بـ ServiceRequest
+
+                // 2. استخدام AutoMapper لتحويل القائمة إلى كيانات التفاصيل
+                var detailEntities = Mapper.Map<List<ServiceRequestDetail>>(model);
+
+                foreach (var detail in detailEntities)
+                {
+                    detail.ServiceRequestId = masterEntity.Id; // ربط المفتاح الأجنبي
+                    detail.RequestedAt ??= DateTime.UtcNow;    // تعيين التاريخ الحالي إذا كان فارغاً
+                    detail.RequestStatus = 1;                  // تعيين الحالة الافتراضية
+                }
+
+                // إضافة جميع التفاصيل دفعة واحدة لتحسين الأداء
+                await Context.ServiceRequestDetails.AddRangeAsync(detailEntities);
+                await Context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                // تحويل أول عنصر تم حفظه لإرجاعه (بما أن الدالة ترجع عنصراً واحداً من نوع ServiceRequestDetailDomain)
+                var result = Mapper.Map<ServiceRequestDetailDomain>(detailEntities.First());
+                result.TowerDataId = TowerDataId;
+                result.AirlineId = towerData.AirLineId;
+
+                return result;
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+        //public async Task<ServiceRequestDetailDomain> UpdateServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model)
+        //{
+        //    if (model == null || !model.Any())
+        //        throw new ArgumentNullException(nameof(model));
+
+        //    var towerData = await Context.TowerData.FirstOrDefaultAsync(td => td.Id == TowerDataId);
+        //    var airlineId = towerData?.AirLineId;
+
+        //    using var transaction = await Context.Database.BeginTransactionAsync();
+        //    try
+        //    {
+        //        var updatedEntities = new List<ServiceRequestDetail>();
+        //        int? serviceRequestId = null;
+
+        //        // 1. المرور على العناصر وتحديثها واحداً تلو الآخر لتجنب مشكلة Contains مع SQL Server
+        //        foreach (var itemModel in model)
+        //        {
+        //            var detailEntity = await Context.ServiceRequestDetails
+        //                .FirstOrDefaultAsync(x => x.Id == itemModel.Id);
+
+        //            if (detailEntity == null)
+        //                throw new KeyNotFoundException($"ServiceRequestDetail with Id {itemModel.Id} was not found.");
+
+        //            serviceRequestId ??= detailEntity.ServiceRequestId;
+
+        //            var originalRequestId = detailEntity.ServiceRequestId;
+        //            var originalRequestedAt = detailEntity.RequestedAt;
+
+        //            Mapper.Map(itemModel, detailEntity);
+
+        //            detailEntity.ServiceRequestId = originalRequestId;
+        //            detailEntity.RequestedAt = itemModel.RequestedAt ?? originalRequestedAt;
+
+        //            if (!string.IsNullOrEmpty(detailEntity.ConfirmAgentBy))
+        //                detailEntity.RequestStatus = 3;
+        //            else if (!string.IsNullOrEmpty(detailEntity.AcceptedBy))
+        //                detailEntity.RequestStatus = 2;
+        //            else if (!string.IsNullOrEmpty(detailEntity.RequestedBy))
+        //                detailEntity.RequestStatus = 1;
+
+        //            Context.ServiceRequestDetails.Update(detailEntity);
+        //            updatedEntities.Add(detailEntity);
+        //        }
+
+        //        // 2. تحديث جدول الأب (ServiceRequest) مرة واحدة
+        //        if (serviceRequestId.HasValue)
+        //        {
+        //            var masterEntity = await Context.ServiceRequests
+        //                .FirstOrDefaultAsync(x => x.Id == serviceRequestId.Value);
+
+        //            if (masterEntity != null)
+        //            {
+        //                masterEntity.TowerDataId = TowerDataId;
+        //                masterEntity.AirlineId = airlineId;
+        //                Context.ServiceRequests.Update(masterEntity);
+        //            }
+        //        }
+
+        //        await Context.SaveChangesAsync();
+        //        await transaction.CommitAsync();
+
+        //        var result = Mapper.Map<ServiceRequestDetailDomain>(updatedEntities.First());
+        //        result.TowerDataId = TowerDataId;
+        //        result.AirlineId = airlineId;
+
+        //        return result;
+        //    }
+        //    catch (Exception)
+        //    {
+        //        await transaction.RollbackAsync();
+        //        throw;
+        //    }
+        //}
+
+
+        public async Task<ServiceRequestDetailDomain> UpdateServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model)
+        {
+            if (model == null || !model.Any())
+                throw new ArgumentNullException(nameof(model));
+
+            var towerData = await Context.TowerData.FirstOrDefaultAsync(td => td.Id == TowerDataId);
+            var airlineId = towerData?.AirLineId;
+
+            using var transaction = await Context.Database.BeginTransactionAsync();
+            try
+            {
+                // 1. جلب سجل الأب (ServiceRequest) عن طريق TowerDataId كما طلبت
+                var masterEntity = await Context.ServiceRequests
+                    .Where(x => x.TowerDataId == TowerDataId)
+                    .FirstOrDefaultAsync();
+
+                if (masterEntity == null)
+                    throw new KeyNotFoundException($"ServiceRequest with TowerDataId {TowerDataId} was not found.");
+
+                int serviceRequestId = masterEntity.Id;
+
+                // 2. حذف جميع التفاصيل القديمة المرتبطة بـ ServiceRequestId
+                var oldDetails = await Context.ServiceRequestDetails
+                    .Where(x => x.ServiceRequestId == serviceRequestId)
+                    .ToListAsync();
+
+                if (oldDetails.Any())
+                {
+                    Context.ServiceRequestDetails.RemoveRange(oldDetails);
+                }
+
+                // 3. تجهيز وإضافة التفاصيل الجديدة
+                var newEntities = new List<ServiceRequestDetail>();
+
+                foreach (var itemModel in model)
+                {
+                    var newDetailEntity = Mapper.Map<ServiceRequestDetail>(itemModel);
+
+                    // تصفير الـ Id ليتم إدخاله كسجل جديد في قاعدة البيانات
+                    newDetailEntity.Id = 0;
+                    newDetailEntity.ServiceRequestId = serviceRequestId;
+                    newDetailEntity.RequestedAt = itemModel.RequestedAt ?? DateTime.Now;
+
+                    if (!string.IsNullOrEmpty(newDetailEntity.ConfirmAgentBy))
+                        newDetailEntity.RequestStatus = 3;
+                    else if (!string.IsNullOrEmpty(newDetailEntity.AcceptedBy))
+                        newDetailEntity.RequestStatus = 2;
+                    else if (!string.IsNullOrEmpty(newDetailEntity.RequestedBy))
+                        newDetailEntity.RequestStatus = 1;
+
+                    newEntities.Add(newDetailEntity);
+                }
+
+                await Context.ServiceRequestDetails.AddRangeAsync(newEntities);
+
+                // 4. تحديث بيانات الأب (ServiceRequest) مباشرة لأننا جلبناه مسبقاً
+                masterEntity.TowerDataId = TowerDataId;
+                masterEntity.AirlineId = airlineId;
+                Context.ServiceRequests.Update(masterEntity);
+
+                // 5. حفظ جميع التغييرات واعتماد الـ Transaction
+                await Context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                var result = Mapper.Map<ServiceRequestDetailDomain>(newEntities.First());
+                result.TowerDataId = TowerDataId;
+                result.AirlineId = airlineId;
+
+                return result;
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
+
+
+
+
+
 
 
 
