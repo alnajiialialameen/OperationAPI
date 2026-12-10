@@ -7,31 +7,21 @@ using System.Threading.Tasks;
 
 namespace OperationAPI.Domain
 {
-   public class ServiceRequestDetailDomain : BaseDomain
+    public class ServiceRequestDetailDomain : BaseDomain
     {
-       
-        //public int? ServiceRequestId { get; set; }
+        public int? ServiceRequestId { get; set; }
         public int? ServiceTypeId { get; set; }
-
         public int? CountOfRequests { get; set; }
         public int? TowerDataId { get; set; }
-
         public int? AirlineId { get; set; }
-
         public DateTime? RequestedAt { get; set; }
-
         public string? RequestedBy { get; set; }
-
         public DateTime? AcceptedAt { get; set; }
-
         public string? AcceptedBy { get; set; }
-
         public DateTime? ConfirmAgentAt { get; set; }
-
         public string? ConfirmAgentBy { get; set; }
-        //public ServiceRequestDomain? ServiceRequestDomain { get; set; }
 
-        //public ServiceTypeDomain? ServiceTypeDomain { get; set; }
+        public ServiceTypeDomain? ServiceType { get; set; }
     }
 
     public class RequestDetailDomain : BaseDomain
@@ -145,4 +135,12 @@ namespace OperationAPI.Domain
 
         public int? RequestStatus { get; set; }
     }
+
+
+
+    public class ServiceRequestDetailWithTypeDomain
+    {
+        public ServiceRequestDetailDomain? Detail { get; set; }
+    }
 }
+

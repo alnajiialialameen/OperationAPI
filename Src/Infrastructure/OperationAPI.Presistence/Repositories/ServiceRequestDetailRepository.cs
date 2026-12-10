@@ -512,18 +512,44 @@ namespace OperationAPI.Presistence.Repositories
             }
         }
 
+        public async Task<List<ServiceRequestDetailDomain>> GetIServiceDetail(int? TowerId)
+        {
+           //تم التحسين ب gemini
+            var rows = await (
+                from serviceType in Context.ServiceTypes.AsNoTracking()
+                join detail in Context.ServiceRequestDetails
+                    .AsNoTracking()
+                    .Include(d => d.ServiceRequest)
+                    .Where(d =>
+                        TowerId.HasValue &&
+                        d.ServiceRequest != null &&
+                        d.ServiceRequest.TowerDataId == TowerId.Value)
+                    on serviceType.Id equals detail.ServiceTypeId into detailsGroup
+                from detail in detailsGroup.DefaultIfEmpty()
+                select new
+                {
+                    ServiceType = serviceType,
+                    Detail = detail
+                }
+            ).ToListAsync();
 
+            var domainRows = rows.Select(r =>
+            {
+                var serviceTypeDomain = Mapper.Map<ServiceTypeDomain>(r.ServiceType);
+                var detailDomain = r.Detail != null
+                    ? Mapper.Map<ServiceRequestDetailDomain>(r.Detail)
+                    : new ServiceRequestDetailDomain();
 
+                detailDomain.ServiceTypeId = serviceTypeDomain.Id;
+                detailDomain.ServiceType = serviceTypeDomain;
 
+                return new ServiceRequestDetailWithTypeDomain
+                {
+                    Detail = detailDomain
+                };
+            }).ToList();
 
-
-
-
-
-
-
-
-
-
+            return Mapper.Map<List<ServiceRequestDetailDomain>>(domainRows);
+        }
     }
 }

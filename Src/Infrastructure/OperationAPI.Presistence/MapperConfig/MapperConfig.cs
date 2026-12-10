@@ -239,6 +239,23 @@ namespace OperationAPI.Presistence.MapperConfig
                 .ForMember(dest => dest.ServiceRequestDetails,
                            opt => opt.MapFrom(src => src.ServiceRequests.SelectMany(sr => sr.ServiceRequestDetails)));
 
+
+            CreateMap<ServiceRequestDetailWithTypeDomain, ServiceRequestDetailDomain>()
+       .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.Id : 0))
+       .ForMember(dest => dest.ServiceRequestId, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.ServiceRequestId : null))
+       .ForMember(dest => dest.ServiceTypeId, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.ServiceTypeId : null))
+       .ForMember(dest => dest.ServiceType, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.ServiceType : null))
+       .ForMember(dest => dest.CountOfRequests, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.CountOfRequests : null))
+       .ForMember(dest => dest.TowerDataId, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.TowerDataId : null))
+       .ForMember(dest => dest.AirlineId, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.AirlineId : null))
+       .ForMember(dest => dest.RequestedAt, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.RequestedAt : null))
+       .ForMember(dest => dest.RequestedBy, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.RequestedBy : null))
+       .ForMember(dest => dest.AcceptedAt, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.AcceptedAt : null))
+       .ForMember(dest => dest.AcceptedBy, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.AcceptedBy : null))
+       .ForMember(dest => dest.ConfirmAgentAt, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.ConfirmAgentAt : null))
+       .ForMember(dest => dest.ConfirmAgentBy, opt => opt.MapFrom(src => src.Detail != null ? src.Detail.ConfirmAgentBy : null));
+
+
             #endregion
 
         }

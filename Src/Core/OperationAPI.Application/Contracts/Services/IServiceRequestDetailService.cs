@@ -18,6 +18,8 @@ namespace OperationAPI.Application.Contracts.Services
         Task<ServiceRequestDetailDomain> CreatelServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model);
         Task<ServiceRequestDetailDomain> UpdateServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model);
 
+        Task<List<ServiceRequestDetailDomain>> GetIServiceDetail(int? TowerId);
+
 
     }
 }

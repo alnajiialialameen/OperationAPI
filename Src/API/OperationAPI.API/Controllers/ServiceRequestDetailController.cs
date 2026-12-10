@@ -7,6 +7,7 @@ using OperationAPI.Application.Features.ServiceRequestDetail.Command.ConfirmAgen
 using OperationAPI.Application.Features.ServiceRequestDetail.Command.CreatelService;
 using OperationAPI.Application.Features.ServiceRequestDetail.Command.UpdateService;
 using OperationAPI.Application.Features.ServiceRequestDetail.Quieres.GetRequestDetailByTowerId;
+using OperationAPI.Application.Features.ServiceRequestDetail.Quieres.GetServiceDetail;
 using OperationAPI.Domain;
 namespace OperationAPI.API.Controllers
 {
@@ -76,6 +77,15 @@ namespace OperationAPI.API.Controllers
         public async Task<IActionResult> Put(int towerDataId, [FromBody] List<ServiceRequestDetailmodelDomain> model)
         {
             var data = await mediator.Send(new UpdateServiceDetailListCommand(towerDataId, model));
+            return Ok(data);
+        }
+
+        [HttpGet("GetServiceDetail/{TowerId}")]
+        public async Task<IActionResult> GetServiceDetail(int TowerId)
+        {
+
+            var data = await mediator.Send(new GetServiceDetailRequest(TowerId));
+
             return Ok(data);
         }
 
