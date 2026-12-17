@@ -15,5 +15,7 @@ public partial class ServiceType
 
     public string? LogoCode { get; set; }
 
+    public int? TypeOfCount { get; set; }
+
     public virtual ICollection<ServiceRequestDetail> ServiceRequestDetails { get; set; } = new List<ServiceRequestDetail>();
 }

@@ -55,38 +55,68 @@ namespace OperationAPI.Presistence.Repositories
 
 
 
-        public async Task<ServiceRequestDetailDomain> CreatelService(ServiceRequestDetailDomain model)
+        public async Task<ServiceRequestDetailmodel> CreatelService(ServiceRequestDetailmodel model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model));
-           
-            if (model.AirlineId == null || model.AirlineId == 0) 
-            {
-                var towerData = await Context.TowerData.FirstOrDefaultAsync(td => td.Id == model.TowerDataId);
-                model.AirlineId = towerData?.AirLineId;
-            }
 
+            int? resolvedTowerDataId = null;
+
+            if (model.TowerDataId.HasValue && model.TowerDataId.Value > 0)
+            {
+                var towerData = await Context.TowerData
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(td => td.Id == model.TowerDataId.Value);
+
+                if (towerData != null)
+                {
+                    resolvedTowerDataId = towerData.Id;
+
+                    if (!model.AirlineId.HasValue || model.AirlineId.Value == 0)
+                    {
+                        model.AirlineId = towerData.AirLineId;
+                    }
+                }
+            }
 
             using var transaction = await Context.Database.BeginTransactionAsync();
             try
             {
-                // 1. تعبئة جدول الأب يدوياً بدون AutoMapper
-                var masterEntity = new ServiceRequest
+                ServiceRequest? masterEntity = null;
+
+                // إذا كان TowerDataId محدداً، نبحث عن ServiceRequest موجود مسبقاً لنفس البرج
+                if (resolvedTowerDataId.HasValue)
                 {
-                    TowerDataId = model.TowerDataId,
-                    AirlineId = model.AirlineId
-                };
+                    masterEntity = await Context.ServiceRequests
+                        .FirstOrDefaultAsync(sr => sr.TowerDataId == resolvedTowerDataId.Value);
+                }
 
-                await Context.ServiceRequests.AddAsync(masterEntity);
-                await Context.SaveChangesAsync(); // هنا يتم توليد الـ Id الخاص بـ ServiceRequest
+                // إذا لم يوجد سجل أب مسبق (أو كان TowerDataId = null للإضافة المنفردة)، ننشئ واحداً جديداً
+                if (masterEntity == null)
+                {
+                    masterEntity = new ServiceRequest
+                    {
+                        TowerDataId = resolvedTowerDataId,
+                        AirlineId = model.AirlineId
+                    };
 
-                // 2. استخدام AutoMapper لجدول التفاصيل فقط
+                    await Context.ServiceRequests.AddAsync(masterEntity);
+                    await Context.SaveChangesAsync();
+                }
+                else if ((!masterEntity.AirlineId.HasValue || masterEntity.AirlineId.Value == 0)
+                         && model.AirlineId.HasValue && model.AirlineId.Value > 0)
+                {
+                    // تحديث AirlineId في الأب إذا كان فارغاً وتم إرساله الآن
+                    masterEntity.AirlineId = model.AirlineId;
+                    await Context.SaveChangesAsync();
+                }
+
+                // إضافة تفصيل الخدمة الجديد وربطه بنفس ServiceRequestId
                 var detailEntity = Mapper.Map<ServiceRequestDetail>(model);
-
-                detailEntity.ServiceRequestId = masterEntity.Id; // ربط المفتاح الأجنبي
-                detailEntity.RequestedAt ??= DateTime.UtcNow;    // تعيين التاريخ الحالي إذا كان فارغاً
+                detailEntity.Id = 0;
+                detailEntity.ServiceRequestId = masterEntity.Id;
+                detailEntity.RequestedAt ??= DateTime.UtcNow;
                 detailEntity.RequestStatus = 1;
-
 
                 await Context.ServiceRequestDetails.AddAsync(detailEntity);
                 await Context.SaveChangesAsync();
@@ -94,7 +124,8 @@ namespace OperationAPI.Presistence.Repositories
                 await transaction.CommitAsync();
 
                 model.Id = detailEntity.Id;
-                //model.ServiceRequestId = masterEntity.Id;
+                model.TowerDataId = resolvedTowerDataId;
+                // model.ServiceRequestId = masterEntity.Id; // فعّل هذا السطر إذا أردت إرجاع رقم الطلب
 
                 return model;
             }
@@ -180,76 +211,196 @@ namespace OperationAPI.Presistence.Repositories
         //        throw;
         //    }
         //}
-        public async Task<ServiceRequestDetailDomain> UpdateService(ServiceRequestDetailDomain model)
+        //public async Task<ServiceRequestDetailmodel> UpdateService(ServiceRequestDetailmodel model)
+        //{
+        //    if (model == null)
+        //        throw new ArgumentNullException(nameof(model));
+        //    if (model.AirlineId == null || model.AirlineId == 0)
+        //    {
+        //        var towerData = await Context.TowerData.FirstOrDefaultAsync(td => td.Id == model.TowerDataId);
+        //        model.AirlineId = towerData?.AirLineId;
+        //    }
+        //    using var transaction = await Context.Database.BeginTransactionAsync();
+        //    try
+        //    {
+        //        // 1. جلب سجل التفاصيل (Detail) من قاعدة البيانات للتأكد من وجوده
+        //        var detailEntity = await Context.ServiceRequestDetails.FirstOrDefaultAsync(x => x.ServiceRequestId == model.Id);
+
+        //        if (detailEntity == null)
+        //            throw new KeyNotFoundException($"ServiceRequestDetail with Id {model.Id} was not found.");
+
+        //        // 2. تحديث الجدول الأول (Master - ServiceRequest) يدوياً بدون AutoMapper
+        //        var serviceRequestId = detailEntity.ServiceRequestId;
+        //        if (serviceRequestId.HasValue)
+        //        {
+        //            var masterEntity = await Context.ServiceRequests
+        //                .FirstOrDefaultAsync(x => x.Id == serviceRequestId.Value);
+
+        //            if (masterEntity != null)
+        //            {
+        //                // تحديث الحقلين يدوياً
+        //                masterEntity.TowerDataId = model.TowerDataId;
+        //                masterEntity.AirlineId = model.AirlineId;
+
+        //                Context.ServiceRequests.Update(masterEntity);
+        //                await Context.SaveChangesAsync();
+        //            }
+        //        }
+
+        //        // الاحتفاظ بقيمة المفتاح الأجنبي وتاريخ الطلب الأصلي قبل عمل Map
+        //        var originalRequestId = detailEntity.ServiceRequestId;
+        //        var originalRequestedAt = detailEntity.RequestedAt;
+
+        //        // 3. تحديث الجدول الثاني (Detail - ServiceRequestDetail) باستخدام AutoMapper
+        //        Mapper.Map(model, detailEntity);
+
+        //        // ضمان عدم ضياع الربط أو التاريخ الأصلي في حال جاءت فارغة في الـ model
+        //        detailEntity.ServiceRequestId = originalRequestId;
+        //        detailEntity.RequestedAt = model.RequestedAt ?? originalRequestedAt;
+
+
+        //        // تغيير RequestStatus تلقائياً بناءً على المرحلة الحالية (أو الاعتماد على القيمة القادمة من الـ model)
+        //        if (!string.IsNullOrEmpty(detailEntity.ConfirmAgentBy))
+        //        {
+        //            detailEntity.RequestStatus = 3;
+        //        }
+        //        else if (!string.IsNullOrEmpty(detailEntity.AcceptedBy))
+        //        {
+        //            detailEntity.RequestStatus = 2;
+        //        }
+        //        else if (!string.IsNullOrEmpty(detailEntity.RequestedBy))
+        //        {
+        //            detailEntity.RequestStatus = 1;
+        //        }
+
+
+        //        Context.ServiceRequestDetails.Update(detailEntity);
+        //        await Context.SaveChangesAsync();
+
+        //        // 4. اعتماد التعديلات في قاعدة البيانات
+        //        await transaction.CommitAsync();
+
+        //        //model.ServiceRequestId = detailEntity.ServiceRequestId;
+        //        return model;
+        //    }
+        //    catch (Exception)
+        //    {
+        //        await transaction.RollbackAsync();
+        //        throw;
+        //    }
+        //}
+
+
+        public async Task<ServiceRequestDetailmodel> UpdateService(ServiceRequestDetailmodel model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model));
-            if (model.AirlineId == null || model.AirlineId == 0)
-            {
-                var towerData = await Context.TowerData.FirstOrDefaultAsync(td => td.Id == model.TowerDataId);
-                model.AirlineId = towerData?.AirLineId;
-            }
+
             using var transaction = await Context.Database.BeginTransactionAsync();
             try
             {
-                // 1. جلب سجل التفاصيل (Detail) من قاعدة البيانات للتأكد من وجوده
-                var detailEntity = await Context.ServiceRequestDetails.FirstOrDefaultAsync(x => x.ServiceRequestId == model.Id);
+                // 1. جلب سجل التفاصيل مباشرة باستخدام Id الخاص بـ ServiceRequestDetail
+                var servicedetail = await Context.ServiceRequestDetails
+                    .FirstOrDefaultAsync(x => x.Id == model.Id);
 
-                if (detailEntity == null)
+                if (servicedetail == null)
                     throw new KeyNotFoundException($"ServiceRequestDetail with Id {model.Id} was not found.");
 
-                // 2. تحديث الجدول الأول (Master - ServiceRequest) يدوياً بدون AutoMapper
-                var serviceRequestId = detailEntity.ServiceRequestId;
-                if (serviceRequestId.HasValue)
+                int? resolvedTowerDataId = null;
+                int? resolvedAirlineId = null;
+
+                // 2. تحديث الجدول الأب (ServiceRequest) دون اشتراط إرسال AirlineId من العميل
+                if (servicedetail.ServiceRequestId.HasValue)
                 {
-                    var masterEntity = await Context.ServiceRequests
-                        .FirstOrDefaultAsync(x => x.Id == serviceRequestId.Value);
+                    var servicerequest = await Context.ServiceRequests
+                        .FirstOrDefaultAsync(x => x.Id == servicedetail.ServiceRequestId.Value);
 
-                    if (masterEntity != null)
+                    if (servicerequest != null)
                     {
-                        // تحديث الحقلين يدوياً
-                        masterEntity.TowerDataId = model.TowerDataId;
-                        masterEntity.AirlineId = model.AirlineId;
+                        // تحديد TowerDataId: إذا أُرسل رقم برج صحيح وموجود نستخدمه، وإلا نبقي على القيمة الحالية في الأب
+                        if (model.TowerDataId.HasValue && model.TowerDataId.Value > 0)
+                        {
+                            var towerData = await Context.TowerData
+                                .AsNoTracking()
+                                .FirstOrDefaultAsync(td => td.Id == model.TowerDataId.Value);
 
-                        Context.ServiceRequests.Update(masterEntity);
+                            if (towerData != null)
+                            {
+                                resolvedTowerDataId = towerData.Id;
+                                resolvedAirlineId = towerData.AirLineId;
+                                servicerequest.TowerDataId = towerData.Id;
+                            }
+                            else
+                            {
+                                resolvedTowerDataId = servicerequest.TowerDataId;
+                            }
+                        }
+                        else
+                        {
+                            resolvedTowerDataId = servicerequest.TowerDataId;
+                        }
+
+                        // تحديد AirlineId تلقائياً:
+                        // 1) من بيانات البرج إذا تم جلبها
+                        // 2) وإلا من القيمة الموجودة مسبقاً في masterEntity
+                        // 3) وإلا إذا أُرسلت قيمة صالحة (> 0) في model ولم يكن هناك برج
+                        if (!resolvedAirlineId.HasValue && servicerequest.AirlineId.HasValue && servicerequest.AirlineId.Value > 0)
+                        {
+                            resolvedAirlineId = servicerequest.AirlineId.Value;
+                        }
+                        else if (!resolvedAirlineId.HasValue && model.AirlineId.HasValue && model.AirlineId.Value > 0)
+                        {
+                            var airlineExists = await Context.AirLines
+                                .AsNoTracking()
+                                .AnyAsync(a => a.Id == model.AirlineId.Value);
+
+                            if (airlineExists)
+                                resolvedAirlineId = model.AirlineId.Value;
+                        }
+
+                        servicerequest.AirlineId = resolvedAirlineId;
+
+                        Context.ServiceRequests.Update(servicerequest);
                         await Context.SaveChangesAsync();
                     }
                 }
 
-                // الاحتفاظ بقيمة المفتاح الأجنبي وتاريخ الطلب الأصلي قبل عمل Map
-                var originalRequestId = detailEntity.ServiceRequestId;
-                var originalRequestedAt = detailEntity.RequestedAt;
+                // الاحتفاظ بالقيم الأساسية قبل عملية Mapper.Map
+                var originalId = servicedetail.Id;
+                var originalServiceRequestId = servicedetail.ServiceRequestId;
+                var originalRequestedAt = servicedetail.RequestedAt;
 
-                // 3. تحديث الجدول الثاني (Detail - ServiceRequestDetail) باستخدام AutoMapper
-                Mapper.Map(model, detailEntity);
+                // 3. تحديث سجل التفاصيل عبر AutoMapper
+                Mapper.Map(model, servicedetail);
 
-                // ضمان عدم ضياع الربط أو التاريخ الأصلي في حال جاءت فارغة في الـ model
-                detailEntity.ServiceRequestId = originalRequestId;
-                detailEntity.RequestedAt = model.RequestedAt ?? originalRequestedAt;
+                // ضمان الحفاظ على المعرّف والربط وتاريخ الطلب الأصلي
+                servicedetail.Id = originalId;
+                servicedetail.ServiceRequestId = originalServiceRequestId;
+                servicedetail.RequestedAt = model.RequestedAt ?? originalRequestedAt;
 
-
-                // تغيير RequestStatus تلقائياً بناءً على المرحلة الحالية (أو الاعتماد على القيمة القادمة من الـ model)
-                if (!string.IsNullOrEmpty(detailEntity.ConfirmAgentBy))
+                // تحديث RequestStatus بناءً على المرحلة الحالية
+                if (!string.IsNullOrEmpty(servicedetail.ConfirmAgentBy))
                 {
-                    detailEntity.RequestStatus = 3;
+                    servicedetail.RequestStatus = 3;
                 }
-                else if (!string.IsNullOrEmpty(detailEntity.AcceptedBy))
+                else if (!string.IsNullOrEmpty(servicedetail.AcceptedBy))
                 {
-                    detailEntity.RequestStatus = 2;
+                    servicedetail.RequestStatus = 2;
                 }
-                else if (!string.IsNullOrEmpty(detailEntity.RequestedBy))
+                else if (!string.IsNullOrEmpty(servicedetail.RequestedBy))
                 {
-                    detailEntity.RequestStatus = 1;
+                    servicedetail.RequestStatus = 1;
                 }
 
-
-                Context.ServiceRequestDetails.Update(detailEntity);
+                Context.ServiceRequestDetails.Update(servicedetail);
                 await Context.SaveChangesAsync();
 
-                // 4. اعتماد التعديلات في قاعدة البيانات
                 await transaction.CommitAsync();
 
-                //model.ServiceRequestId = detailEntity.ServiceRequestId;
+                model.Id = servicedetail.Id;
+                model.TowerDataId = resolvedTowerDataId;
+                model.AirlineId = resolvedAirlineId;
+
                 return model;
             }
             catch (Exception)
@@ -258,9 +409,6 @@ namespace OperationAPI.Presistence.Repositories
                 throw;
             }
         }
-
-
-
 
 
         public async Task<ServiceRequestDetailDomain> AcceptOfficer(confirmServiceDetailDomain model)
@@ -551,5 +699,26 @@ namespace OperationAPI.Presistence.Repositories
 
             return Mapper.Map<List<ServiceRequestDetailDomain>>(domainRows);
         }
+
+       public async Task<bool> IsUniqueObject(ServiceRequestDetailmodel model)
+{
+    if (model?.TowerDataId == null || model.TowerDataId <= 0 || model.ServiceTypeId == null)
+        return true;
+
+    var serviceRequestId = await Context.ServiceRequests
+        .Where(sr => sr.TowerDataId == model.TowerDataId)
+        .Select(sr => (int?)sr.Id)
+        .FirstOrDefaultAsync();
+
+    if (serviceRequestId == null)
+        return true;
+
+    var isUnique = await Context.ServiceRequestDetails
+        .AnyAsync(d => d.ServiceRequestId == serviceRequestId
+                    && d.ServiceTypeId == model.ServiceTypeId
+                    && d.Id != model.Id);
+
+    return isUnique;
+}
     }
 }

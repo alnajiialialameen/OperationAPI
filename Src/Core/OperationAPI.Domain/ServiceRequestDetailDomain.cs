@@ -24,6 +24,37 @@ namespace OperationAPI.Domain
         public ServiceTypeDomain? ServiceType { get; set; }
     }
 
+
+
+    public class ServiceRequestDetailmodel : BaseDomain
+    {
+        //public int? ServiceRequestId { get; set; }
+        public int? ServiceTypeId { get; set; }
+        public int? CountOfRequests { get; set; }
+        public int? TowerDataId { get; set; }
+        public int? AirlineId { get; set; }
+        public DateTime? RequestedAt { get; set; }
+        public string? RequestedBy { get; set; }
+        public DateTime? AcceptedAt { get; set; }
+        public string? AcceptedBy { get; set; }
+        public DateTime? ConfirmAgentAt { get; set; }
+        public string? ConfirmAgentBy { get; set; }
+
+
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
     public class RequestDetailDomain : BaseDomain
     {
 

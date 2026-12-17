@@ -4,10 +4,10 @@ namespace OperationAPI.Application.Contracts.Services
 {
    public interface IServiceRequestDetailService :IGenericService<ServiceRequestDetailDomain>
     {
-        Task<ServiceRequestDetailDomain> CreatelService(ServiceRequestDetailDomain model); 
+        Task<ServiceRequestDetailmodel> CreatelService(ServiceRequestDetailmodel model); 
 
-        Task<ServiceRequestDetailDomain> UpdateService(ServiceRequestDetailDomain model);
-
+        Task<ServiceRequestDetailmodel> UpdateService(ServiceRequestDetailmodel model);
+        Task<bool> IsUniqueObject(ServiceRequestDetailmodel model);
         Task<List<ServiceRequestDetailViewDomain>> GetIServiceRequestDetailServiceByTowerId(int? TowerId);
 
 
@@ -19,6 +19,7 @@ namespace OperationAPI.Application.Contracts.Services
         Task<ServiceRequestDetailDomain> UpdateServiceDetailList(int TowerDataId, List<ServiceRequestDetailmodelDomain> model);
 
         Task<List<ServiceRequestDetailDomain>> GetIServiceDetail(int? TowerId);
+       
 
 
     }

@@ -9,13 +9,13 @@ using System.Threading.Tasks;
 namespace OperationAPI.Application.Features.ServiceRequestDetail.Command.UpdateService
 {
    
-    public class UpdateServiceCommand : IRequest<ServiceRequestDetailDomain>
+    public class UpdateServiceCommand : IRequest<ServiceRequestDetailmodel>
     {
-        public UpdateServiceCommand(ServiceRequestDetailDomain model)
+        public UpdateServiceCommand(ServiceRequestDetailmodel model)
         {
             this.model = model;
         }
-        public ServiceRequestDetailDomain model { get; set; }
+        public ServiceRequestDetailmodel model { get; set; }
     }
 
 }

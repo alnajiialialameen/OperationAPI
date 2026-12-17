@@ -24,7 +24,7 @@ namespace OperationAPI.API.Controllers
 
 
         [HttpPost]
-        public async Task<IActionResult> Post([FromBody] ServiceRequestDetailDomain model)
+        public async Task<IActionResult> Post([FromBody] ServiceRequestDetailmodel model)
         {
             var data = await mediator.Send(new CreateServiceCommand(model));
 
@@ -32,7 +32,7 @@ namespace OperationAPI.API.Controllers
         }
 
         [HttpPut]
-        public async Task<IActionResult> Put([FromBody] ServiceRequestDetailDomain model)
+        public async Task<IActionResult> Put([FromBody] ServiceRequestDetailmodel model)
         {
             var data = await mediator.Send(new UpdateServiceCommand(model));
 

@@ -13,7 +13,7 @@ namespace OperationAPI.Application.Features.ServiceRequestDetail.Command.UpdateS
   
 
 
-    public class UpdateServiceCommandHandler : IRequestHandler<UpdateServiceCommand, ServiceRequestDetailDomain>
+    public class UpdateServiceCommandHandler : IRequestHandler<UpdateServiceCommand, ServiceRequestDetailmodel>
     {
 
         readonly IServiceRequestDetailService service;
@@ -23,7 +23,7 @@ namespace OperationAPI.Application.Features.ServiceRequestDetail.Command.UpdateS
             this.service = service;
 
         }
-        public async Task<ServiceRequestDetailDomain> Handle(UpdateServiceCommand command, CancellationToken cancellationToken)
+        public async Task<ServiceRequestDetailmodel> Handle(UpdateServiceCommand command, CancellationToken cancellationToken)
         {
             //var validator = new CreateDepartureServiceValidator(service);
             //var validationResult = await validator.ValidateAsync(command);

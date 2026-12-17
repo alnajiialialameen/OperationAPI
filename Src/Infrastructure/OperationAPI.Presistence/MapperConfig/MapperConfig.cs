@@ -258,6 +258,12 @@ namespace OperationAPI.Presistence.MapperConfig
 
             #endregion
 
+            CreateMap<ServiceRequestDetailmodel, ServiceRequestDetail>()
+    .ForMember(dest => dest.Id, opt => opt.Ignore())
+    .ForMember(dest => dest.ServiceRequestId, opt => opt.Ignore())
+    .ForMember(dest => dest.ServiceRequest, opt => opt.Ignore())
+    .ForMember(dest => dest.ServiceType, opt => opt.Ignore());
+
         }
 
 

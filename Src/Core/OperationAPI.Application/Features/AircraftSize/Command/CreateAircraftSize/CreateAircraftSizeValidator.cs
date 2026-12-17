@@ -11,8 +11,6 @@ using System.Threading.Tasks;
 namespace OperationAPI.Application.Features.AircraftSize.Command.CreateAircraftSize
 {
   
-
-
     public class CreateAircraftSizeValidator : AbstractValidator<CreateAircraftSizeCommand>
     {
         private readonly IAircraftSizeService service;
