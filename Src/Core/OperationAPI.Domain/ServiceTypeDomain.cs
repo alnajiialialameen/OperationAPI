@@ -17,5 +17,7 @@ namespace OperationAPI.Domain
         public bool? IsActive { get; set; }
 
         public string? LogoCode { get; set; }
+
+        public int? TypeOfCount { get; set; }
     }
 }

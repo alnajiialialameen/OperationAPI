@@ -711,7 +711,7 @@ namespace OperationAPI.Presistence.Repositories
         .FirstOrDefaultAsync();
 
     if (serviceRequestId == null)
-        return true;
+        return false;
 
     var isUnique = await Context.ServiceRequestDetails
         .AnyAsync(d => d.ServiceRequestId == serviceRequestId
